@@ -55,6 +55,58 @@ public class SubtitleController : MonoBehaviour
     {
         SetText("Kid: Whoa... is that... a real... fish...?");
     }
+    
+    public void ShowSearchLine1()
+    {
+        SetText("Kid: Hmm... where could that rich collector's house be...?");
+    }
+
+    public void ShowSearchLine2()
+    {
+        SetText("Kid: Yay! Found it!");
+    }
+
+    
+    public void ShowSearchLine3()
+    {
+        SetText("Kid: Hmm...");
+    }
+
+    public void AquariumLine1()
+    {
+        SetText("Kid: Whoa... they're real... real fish!");
+    }
+
+    public void AquariumLine2()
+    {
+        SetText("They're actually swimming... not robots.");
+    }
+
+    public void AquariumLine3()
+    {
+        SetText("Guard: Hey! Stop right there! You're not allowed in here!");
+    }
+    public void AquariumLine4()
+    {
+        SetText("Guard: Intruder! Grab the kid!");
+    }
+    public void AquariumLine5()
+    {
+        SetText("Kid: Uh-oh...!");
+    }
+    public void AquariumLine6()
+    {
+        SetText("Kid: No... I can't just leave them here.");
+    }
+    public void AquariumLine7()
+    {
+        SetText("Kid: That button... it opens the tank.");
+    }
+
+    public void AquariumLine8()
+    {
+        SetText("Kid: What do I do...?");
+    }
 
     private void SetText(string message)
     {
