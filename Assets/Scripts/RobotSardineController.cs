@@ -42,7 +42,6 @@ public class RobotSardineSwimCircle : MonoBehaviour
             cylinderCenter = transform.parent != null ? transform.parent : transform;
         }
 
-        // 현재 위치 기준 초기 각도 계산
         Vector3 localPos = GetLocalPos(transform.position);
         _angleRad = Mathf.Atan2(localPos.z, localPos.x);
         if (new Vector2(localPos.x, localPos.z).magnitude < 0.01f)
@@ -102,17 +101,13 @@ public class RobotSardineSwimCircle : MonoBehaviour
             angleToUse = deg * Mathf.Deg2Rad;
         }
 
-        // 원형 경로 상의 로컬 좌표
         float lx = Mathf.Cos(angleToUse) * r;
         float lz = Mathf.Sin(angleToUse) * r;
 
-        // 접선 방향(헤엄치는 진행 방향) 계산
-        // (cos t, sin t) 미분 -> (-sin t, cos t)
         Vector3 tangentLocal = new Vector3(-Mathf.Sin(angleToUse), 0f, Mathf.Cos(angleToUse)) * dirSign;
 
         _jitterPhase += dt * jitterFrequency * (isMoving ? 1.5f : 0.5f);
 
-        // 아주 미세한 상하 떨림(원통 높이 제한 내)
         float maxY = Mathf.Max(0f, maxVerticalDeviation);
         float ly = Mathf.Clamp(
             verticalOffset + Mathf.Sin(_jitterPhase * 1.4f) * (maxY * 0.35f),
@@ -123,7 +118,6 @@ public class RobotSardineSwimCircle : MonoBehaviour
         Vector3 targetWorldPos = ToWorldPos(new Vector3(lx, ly, lz));
         transform.position = targetWorldPos;
 
-        // 진행 방향(접선)을 바라보게 회전 + 삐걱거리는 롤/피치 적용
         Vector3 worldForward = GetWorldDirection(tangentLocal);
         if (worldForward.sqrMagnitude > 0.0001f)
         {
@@ -132,7 +126,6 @@ public class RobotSardineSwimCircle : MonoBehaviour
             float rawRoll = Mathf.Sin(_jitterPhase * 2.2f) * jitterRollAngle;
             float rawPitch = Mathf.Cos(_jitterPhase * 1.6f) * jitterPitchAngle;
 
-            // 삐걱거림도 살짝 불연속적으로 끊어지게
             float snappedRoll = Mathf.Round(rawRoll / 1.5f) * 1.5f;
             float snappedPitch = Mathf.Round(rawPitch / 1.0f) * 1.0f;
 

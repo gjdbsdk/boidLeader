@@ -4,8 +4,8 @@ using UnityEngine.SceneManagement;
 public class DoorTrigger : MonoBehaviour
 {
     [Header("UI & Next Scene")]
-    [SerializeField] private GameObject EscapeText; // "Press [Space] to enter" UI 오브젝트
-    [SerializeField] private string nextSceneName; // 이동할 씬 이름
+    [SerializeField] private GameObject EscapeText; 
+    [SerializeField] private string nextSceneName;
 
     private bool isPlayerNear = false;
 

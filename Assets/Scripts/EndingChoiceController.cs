@@ -15,7 +15,7 @@ public class EndingChoiceController : MonoBehaviour
 
     [Header("UI")]
     [SerializeField] private GameObject choicePanel;
-    [SerializeField] private CanvasGroup fadeGroup; // 검은 화면 덮는 Image의 CanvasGroup (시작 alpha 0)
+    [SerializeField] private CanvasGroup fadeGroup; 
 
     [Header("Choice Loop Settings (Seconds)")]
     [SerializeField] private bool useLoop = false;
@@ -109,13 +109,11 @@ public class EndingChoiceController : MonoBehaviour
         }
     }
 
-    // 현재 씬의 Escape 타임라인 끝 Signal에 연결
     public void GoToEscapeEnding()
     {
         StartCoroutine(FadeAndLoad(escapeEndingScene));
     }
 
-    // 현재 씬의 Release 타임라인 끝 Signal에 연결
     public void GoToReleaseEnding()
     {
         StartCoroutine(FadeAndLoad(releaseEndingScene));

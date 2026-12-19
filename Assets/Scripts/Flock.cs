@@ -2,7 +2,7 @@ using UnityEngine;
 using System.Collections;
 using Debug = System.Diagnostics.Debug;
 
-public class Flock : MonoBehaviour 
+public class Flock : MonoBehaviour // 수업들으면서 필기했던 주석들이 남아있습니다!
 {
     public LayerMask obstacleLayer;       // Obstacle 레이어 지정
     public float obstacleDetectRange = 6f; // 기둥을 미리 감지할 거리

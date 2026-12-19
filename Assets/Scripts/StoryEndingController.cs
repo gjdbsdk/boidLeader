@@ -15,12 +15,11 @@ public class StoryEndingController : MonoBehaviour
     [SerializeField] private float gapDuration = 0.2f;
 
     [Header("Ending Panel")]
-    [SerializeField] private CanvasGroup endingUIGroup; // 타이틀 + Restart/Title 버튼 묶음
+    [SerializeField] private CanvasGroup endingUIGroup;
     [SerializeField] private float uiFadeDuration = 1.0f;
 
     [Header("Scenes")]
-    [SerializeField] private string restartSceneName = "Home";
-    [SerializeField] private string titleSceneName = "Title";
+    [SerializeField] private string restartSceneName = "Title";
 
     private void Start()
     {
@@ -79,9 +78,4 @@ public class StoryEndingController : MonoBehaviour
             SceneManager.LoadScene(restartSceneName);
     }
 
-    public void OnClickTitle()
-    {
-        if (!string.IsNullOrEmpty(titleSceneName))
-            SceneManager.LoadScene(titleSceneName);
-    }
 }

@@ -28,17 +28,17 @@ public class SubtitleController : MonoBehaviour
 
     public void ShowLine3()
     {
-        SetText("Kid: No! Fish! Did you know there used to be real, living fish? They swam so smoothly, without stuttering like that!");
+        SetText("Kid: No! Fish! Did you know there used to be real, living fish?\n They swam so smoothly, without stuttering like that!");
     }
 
     public void ShowLine4()
     {
-        SetText("Mom: Yeah, I saw them in a book when I was little. People like us just have to settle for watching these now.");
+        SetText("Mom: Yeah, I saw them in a book when I was little.\n People like us just have to settle for watching these now.");
     }
 
     public void ShowLine5()
     {
-        SetText("Kid: Whoa... what does a real fish feel like? I wish I could see one just once...");
+        SetText("Kid: Whoa... what does a real fish feel like?\n I wish I could see one just once...");
     }
 
     public void ShowLine6()
@@ -48,7 +48,7 @@ public class SubtitleController : MonoBehaviour
 
     public void ShowLine7()
     {
-        SetText("Mom: Oh... it really is. I heard a rumor some rich collector still kept real fish... guess it was that house.");
+        SetText("Mom: Oh... it really is. \nI heard a rumor some rich collector still kept real fish... guess it was that house.");
     }
 
     public void ShowLine8()
@@ -100,7 +100,7 @@ public class SubtitleController : MonoBehaviour
     }
     public void AquariumLine7()
     {
-        SetText("Kid: That button... it opens the tank.");
+        SetText("Kid: That button... I think it might open the tank.");
     }
 
     public void AquariumLine8()

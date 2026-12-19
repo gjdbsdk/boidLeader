@@ -37,7 +37,7 @@ public class GuardAI : MonoBehaviour
     public MainSubtitleController subtitleController;
 
     [Header("잡힘 페이드 & 재시작")]
-    [SerializeField] private CanvasGroup fadeGroup; // 검은 화면 Image의 CanvasGroup (시작 alpha 0)
+    [SerializeField] private CanvasGroup fadeGroup; 
     [SerializeField] private float fadeDuration = 1.0f;
     [SerializeField] private float restartDelay = 0.2f;
 
@@ -52,7 +52,7 @@ public class GuardAI : MonoBehaviour
 
     void Awake()
     {
-        isCaughtGlobal = false; // 씬 로드 시 상태 초기화
+        isCaughtGlobal = false; 
     }
 
     void Start()
@@ -198,7 +198,7 @@ public class GuardAI : MonoBehaviour
                     guard.anim.SetFloat("Speed", 0f);
                     guard.anim.SetFloat("MotionSpeed", 0f);
                 }
-                guard.anim.speed = 0f; // 애니메이션 재생 자체 정지
+                guard.anim.speed = 0f; 
             }
         }
     }
@@ -207,7 +207,9 @@ public class GuardAI : MonoBehaviour
     {
         if (player == null) return;
 
-        Behaviour[] behaviours = player.GetComponentsInChildren<Behaviour>();
+        Transform root = player.root != null ? player.root : player;
+
+        Behaviour[] behaviours = root.GetComponentsInChildren<Behaviour>(true);
         foreach (Behaviour b in behaviours)
         {
             if (b == null) continue;
@@ -216,12 +218,7 @@ public class GuardAI : MonoBehaviour
                 b.enabled = false;
         }
 
-    #if ENABLE_INPUT_SYSTEM
-        PlayerInput input = player.GetComponentInChildren<PlayerInput>();
-        if (input != null) input.enabled = false;
-    #endif
-
-        Animator playerAnim = player.GetComponentInChildren<Animator>();
+        Animator playerAnim = root.GetComponentInChildren<Animator>(true);
         if (playerAnim != null)
         {
             if (playerAnim.runtimeAnimatorController != null)
@@ -229,13 +226,24 @@ public class GuardAI : MonoBehaviour
                 playerAnim.SetFloat("Speed", 0f);
                 playerAnim.SetFloat("MotionSpeed", 0f);
             }
-            playerAnim.speed = 0f; // 플레이어 애니메이션 재생 자체 정지
+            playerAnim.speed = 0f;
         }
 
-        if (playerController != null)
-            playerController.enabled = false;
-    }
+        CharacterController[] controllers = root.GetComponentsInChildren<CharacterController>(true);
+        foreach (CharacterController cc in controllers)
+        {
+            if (cc != null) cc.enabled = false;
+        }
 
+        Rigidbody[] bodies = root.GetComponentsInChildren<Rigidbody>(true);
+        foreach (Rigidbody rb in bodies)
+        {
+            if (rb == null) continue;
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = true;
+        }
+    }
     private IEnumerator FadeAndRestart()
     {
         Cursor.lockState = CursorLockMode.None;
