@@ -19,7 +19,7 @@ public class StoryEndingController : MonoBehaviour
     [SerializeField] private float uiFadeDuration = 1.0f;
 
     [Header("Scenes")]
-    [SerializeField] private string restartSceneName = "Aquarium";
+    [SerializeField] private string restartSceneName = "Home";
     [SerializeField] private string titleSceneName = "Title";
 
     private void Start()

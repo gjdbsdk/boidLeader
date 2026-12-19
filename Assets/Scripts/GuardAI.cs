@@ -1,6 +1,10 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 public class GuardAI : MonoBehaviour
 {
@@ -21,13 +25,21 @@ public class GuardAI : MonoBehaviour
     public Transform player;
     public float viewDistance = 15f;
     public float viewAngle = 110f;
-    public float touchDistance = 3.0f;      // 걸을 때/서 있을 때의 기본 근접 감지 거리
+    public float touchDistance = 3.0f;
     public LayerMask obstacleMask;
 
     [Header("감각 설정 - 청각 (Hearing / 달리기 감지)")]
-    public float runSpeedThreshold = 3.5f;  // 이 속도 이상이면 '달리기'로 판정 (StarterAssets 걷기 2.0 / 달리기 5.3)
-    public float runHearingDistance = 10f;  // 달릴 때 발소리를 듣는 범위 (360도 전방향)
-    public bool hearingBlockedByWalls = false; // true면 벽 너머 발소리는 못 들음, false면 벽 너머도 들림
+    public float runSpeedThreshold = 3.5f;
+    public float runHearingDistance = 10f;
+    public bool hearingBlockedByWalls = false;
+
+    [Header("자막 연동")]
+    public MainSubtitleController subtitleController;
+
+    [Header("잡힘 페이드 & 재시작")]
+    [SerializeField] private CanvasGroup fadeGroup; // 검은 화면 Image의 CanvasGroup (시작 alpha 0)
+    [SerializeField] private float fadeDuration = 1.0f;
+    [SerializeField] private float restartDelay = 0.2f;
 
     private NavMeshAgent agent;
     private Animator anim;
@@ -35,6 +47,13 @@ public class GuardAI : MonoBehaviour
     private int currentWaypointIndex = 0;
     private float waitTimer = 0f;
     private float loseSightTimer = 0f;
+
+    private static bool isCaughtGlobal = false;
+
+    void Awake()
+    {
+        isCaughtGlobal = false; // 씬 로드 시 상태 초기화
+    }
 
     void Start()
     {
@@ -48,20 +67,25 @@ public class GuardAI : MonoBehaviour
         }
 
         if (player != null)
-        {
             playerController = player.GetComponent<CharacterController>();
+
+        if (subtitleController == null)
+            subtitleController = FindFirstObjectByType<MainSubtitleController>();
+
+        if (fadeGroup != null)
+        {
+            fadeGroup.alpha = 0f;
+            fadeGroup.gameObject.SetActive(false);
         }
 
         agent.speed = patrolSpeed;
         if (waypoints.Length > 0)
-        {
             agent.SetDestination(waypoints[0].position);
-        }
     }
 
     void Update()
     {
-        if (player == null) return;
+        if (isCaughtGlobal || player == null) return;
 
         bool canDetectPlayer = CanDetectPlayer();
 
@@ -91,6 +115,10 @@ public class GuardAI : MonoBehaviour
             currentState = State.Chase;
             agent.speed = chaseSpeed;
             loseSightTimer = 0f;
+
+            if (subtitleController != null)
+                subtitleController.ShowGuardDetected();
+
             return;
         }
 
@@ -114,8 +142,7 @@ public class GuardAI : MonoBehaviour
 
         if (distToPlayer <= catchDistance)
         {
-            Debug.Log("경비원에게 잡혔습니다! 씬을 재시작합니다.");
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            TriggerCaughtFreeze();
             return;
         }
 
@@ -126,7 +153,6 @@ public class GuardAI : MonoBehaviour
         }
         else
         {
-            // 시야에서 놓쳐도 마지막으로 본/들은 위치까지 이동한 뒤 포기 타이머 시작
             if (!agent.pathPending && agent.remainingDistance <= 1.0f)
             {
                 loseSightTimer += Time.deltaTime;
@@ -135,12 +161,103 @@ public class GuardAI : MonoBehaviour
                     currentState = State.Patrol;
                     agent.speed = patrolSpeed;
                     if (waypoints.Length > 0)
-                    {
                         agent.SetDestination(waypoints[currentWaypointIndex].position);
-                    }
                 }
             }
         }
+    }
+
+    private void TriggerCaughtFreeze()
+    {
+        if (isCaughtGlobal) return;
+        isCaughtGlobal = true;
+
+        FreezeAllGuards();
+        FreezePlayer();
+        StartCoroutine(FadeAndRestart());
+    }
+
+   private void FreezeAllGuards()
+    {
+        GuardAI[] guards = FindObjectsByType<GuardAI>(FindObjectsSortMode.None);
+        foreach (GuardAI guard in guards)
+        {
+            if (guard == null) continue;
+
+            if (guard.agent != null && guard.agent.enabled)
+            {
+                guard.agent.isStopped = true;
+                guard.agent.ResetPath();
+                guard.agent.velocity = Vector3.zero;
+            }
+
+            if (guard.anim != null)
+            {
+                if (guard.anim.runtimeAnimatorController != null)
+                {
+                    guard.anim.SetFloat("Speed", 0f);
+                    guard.anim.SetFloat("MotionSpeed", 0f);
+                }
+                guard.anim.speed = 0f; // 애니메이션 재생 자체 정지
+            }
+        }
+    }
+
+    private void FreezePlayer()
+    {
+        if (player == null) return;
+
+        Behaviour[] behaviours = player.GetComponentsInChildren<Behaviour>();
+        foreach (Behaviour b in behaviours)
+        {
+            if (b == null) continue;
+            string typeName = b.GetType().Name;
+            if (typeName == "ThirdPersonController" || typeName == "PlayerInput" || typeName == "StarterAssetsInputs")
+                b.enabled = false;
+        }
+
+    #if ENABLE_INPUT_SYSTEM
+        PlayerInput input = player.GetComponentInChildren<PlayerInput>();
+        if (input != null) input.enabled = false;
+    #endif
+
+        Animator playerAnim = player.GetComponentInChildren<Animator>();
+        if (playerAnim != null)
+        {
+            if (playerAnim.runtimeAnimatorController != null)
+            {
+                playerAnim.SetFloat("Speed", 0f);
+                playerAnim.SetFloat("MotionSpeed", 0f);
+            }
+            playerAnim.speed = 0f; // 플레이어 애니메이션 재생 자체 정지
+        }
+
+        if (playerController != null)
+            playerController.enabled = false;
+    }
+
+    private IEnumerator FadeAndRestart()
+    {
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (fadeGroup != null)
+        {
+            fadeGroup.gameObject.SetActive(true);
+            float t = 0f;
+            while (t < fadeDuration)
+            {
+                t += Time.unscaledDeltaTime;
+                fadeGroup.alpha = Mathf.Clamp01(t / fadeDuration);
+                yield return null;
+            }
+            fadeGroup.alpha = 1f;
+        }
+
+        if (restartDelay > 0f)
+            yield return new WaitForSecondsRealtime(restartDelay);
+
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
     bool CanDetectPlayer()
@@ -150,21 +267,18 @@ public class GuardAI : MonoBehaviour
         Vector3 dirToPlayer = (targetPos - eyePos).normalized;
         float distToPlayer = Vector3.Distance(eyePos, targetPos);
 
-        // 1. Touch (근접 감지)
         if (distToPlayer <= touchDistance)
         {
             if (!Physics.Raycast(eyePos, dirToPlayer, distToPlayer, obstacleMask))
                 return true;
         }
 
-        // 2. Hearing (청각: 플레이어가 달리는 중이면 넓은 360도 범위로 감지)
         if (IsPlayerRunning() && distToPlayer <= runHearingDistance)
         {
             if (!hearingBlockedByWalls || !Physics.Raycast(eyePos, dirToPlayer, distToPlayer, obstacleMask))
                 return true;
         }
 
-        // 3. Sight (시야 감지)
         if (distToPlayer <= viewDistance)
         {
             float angle = Vector3.Angle(transform.forward, dirToPlayer);
@@ -181,16 +295,13 @@ public class GuardAI : MonoBehaviour
     bool IsPlayerRunning()
     {
         if (playerController == null) return false;
-        // 수평(X, Z) 이동 속도만 계산 (점프/낙하 속도 제외)
         Vector3 horizontalVelocity = new Vector3(playerController.velocity.x, 0f, playerController.velocity.z);
         return horizontalVelocity.magnitude >= runSpeedThreshold;
     }
 
-    // StarterAssets 애니메이션 이벤트 에러 방지
     private void OnFootstep(AnimationEvent animationEvent) { }
     private void OnLand(AnimationEvent animationEvent) { }
 
-    // Scene 뷰에서 시야(노랑/하늘), 근접(빨강), 달리기 청각(주황) 범위 시각화
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
@@ -199,7 +310,7 @@ public class GuardAI : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, touchDistance);
 
-        Gizmos.color = new Color(1f, 0.5f, 0f); // 주황색: 달리기 발소리 감지 범위
+        Gizmos.color = new Color(1f, 0.5f, 0f);
         Gizmos.DrawWireSphere(transform.position, runHearingDistance);
 
         Vector3 leftBoundary = Quaternion.Euler(0, -viewAngle * 0.5f, 0) * transform.forward;
