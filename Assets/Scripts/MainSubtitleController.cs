@@ -1,20 +1,27 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 using StarterAssets;
 
 public class MainSubtitleController : MonoBehaviour
 {
-    [Header("UI")]
+    [Header("UI - Bottom Subtitle")]
     [SerializeField] private TMP_Text subtitleText;
     [SerializeField] private GameObject subtitleRoot;
 
+    [Header("UI - Intro Guide Overlay")]
+    [SerializeField] private GameObject introGuidePanel;   // 어두운 배경 + 안내문구 + Start버튼 루트
+    [SerializeField] private Button startButton;            // Start 버튼
+    [SerializeField] private GameObject minimapHighlight;   // 미니맵 테두리 네모
+    [SerializeField] private bool pauseTimeWhileGuideOpen = true;
+
     [Header("Audio")]
     [SerializeField] private AudioSource sfxSource;
-    [SerializeField] private AudioClip[] guardVoiceClips; 
+    [SerializeField] private AudioClip[] guardVoiceClips;
     [SerializeField] [Range(0f, 1f)] private float guardVolume = 1.0f;
 
-    [Header("Intro Subtitle")]
+    [Header("Intro Subtitle (After Start)")]
     [SerializeField] private string introMessage = "Kid: I actually made it in...";
     [SerializeField] private float introDuration = 3.0f;
 
@@ -31,6 +38,7 @@ public class MainSubtitleController : MonoBehaviour
     private float nextGuardAllowedTime = 0f;
     private int guardLineIndex = 0;
     private int guardClipIndex = 0;
+    private bool isGuideOpen = false;
     private StarterAssetsInputs starterInputs;
 
     private void Awake()
@@ -44,23 +52,72 @@ public class MainSubtitleController : MonoBehaviour
         starterInputs = FindFirstObjectByType<StarterAssetsInputs>();
 
         SetVisible(false);
+
+        if (startButton != null)
+            startButton.onClick.AddListener(OnClickStartGuide);
     }
 
     private void Start()
+    {
+        if (introGuidePanel != null)
+        {
+            OpenIntroGuide();
+        }
+        else
+        {
+            BeginGameplayAfterGuide();
+        }
+    }
+
+    private void Update()
+    {
+        if (isGuideOpen) return;
+        if (!relockOnClickWhenUnlocked) return;
+
+        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+            ApplyGameplayLook(true);
+    }
+
+    public void OpenIntroGuide()
+    {
+        isGuideOpen = true;
+
+        if (introGuidePanel != null)
+            introGuidePanel.SetActive(true);
+
+        if (minimapHighlight != null)
+            minimapHighlight.SetActive(true);
+
+        if (pauseTimeWhileGuideOpen)
+            Time.timeScale = 0f;
+
+        ApplyGameplayLook(false); // 버튼 누르기 쉽게 커서 해제
+    }
+
+    public void OnClickStartGuide()
+    {
+        if (!isGuideOpen) return;
+        isGuideOpen = false;
+
+        if (introGuidePanel != null)
+            introGuidePanel.SetActive(false);
+
+        if (minimapHighlight != null)
+            minimapHighlight.SetActive(false);
+
+        if (pauseTimeWhileGuideOpen)
+            Time.timeScale = 1f;
+
+        BeginGameplayAfterGuide();
+    }
+
+    private void BeginGameplayAfterGuide()
     {
         if (lockLookOnStart)
             ApplyGameplayLook(true);
 
         if (!string.IsNullOrEmpty(introMessage))
             ShowSubtitle(introMessage, introDuration);
-    }
-
-    private void Update()
-    {
-        if (!relockOnClickWhenUnlocked) return;
-
-        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
-            ApplyGameplayLook(true);
     }
 
     public void ApplyGameplayLook(bool enabled)
@@ -133,5 +190,14 @@ public class MainSubtitleController : MonoBehaviour
     {
         if (subtitleRoot != null)
             subtitleRoot.SetActive(visible);
+    }
+
+    private void OnDestroy()
+    {
+        if (startButton != null)
+            startButton.onClick.RemoveListener(OnClickStartGuide);
+
+        if (pauseTimeWhileGuideOpen && Time.timeScale == 0f)
+            Time.timeScale = 1f;
     }
 }
